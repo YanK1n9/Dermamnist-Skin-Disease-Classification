@@ -1,135 +1,47 @@
-# dermamnist-skin-disease-classification
-Skin disease classification on DermaMNIST-64 dataset: A comparative study of ResNet18 (CNN) and ViT-Tiny (Vision Transformer) for 7-category dermatological lesion diagnosis, with class imbalance handling, model evaluation and interpretability analysis.
+# DermaMNIST Skin Lesion Classification: ResNet18 vs ViT-Tiny
 
----
+7-class skin lesion classification on DermaMNIST (MedMNIST v2, 64×64 RGB; 7,007 train / 1,003 val / 2,005 test), comparing a CNN trained from scratch with an ImageNet-pretrained Vision Transformer, plus Grad-CAM and attention-map visualizations.
 
-# 📂 Dataset Preparation
-This project uses **DermaMNIST-64** (64×64 RGB, 7-class skin disease dataset) for model training and evaluation.
+## Setup of the two models
 
-## 1. For ResNet18 (Required local dataset file)
-The ResNet18 code reads data from a local `.npz` file.
-- Please download `dermamnist_64.npz` first
-- Place it **in the project root directory** (same level as the `.ipynb` files)
-- The code will automatically load the dataset from this local file
+The two pipelines differ in more than the architecture. Read the results with this in mind.
 
-## 2. For ViT-Tiny (No local file required)
-The ViT-Tiny code uses the official `medmnist` API.
-- **No need to download any dataset in advance**
-- When you run the code, the dataset will be **automatically downloaded** to the default path
-- Just run the notebook directly
+| | ResNet18 | ViT-Tiny (`vit_tiny_patch16_224`, timm) |
+|---|---|---|
+| Initialization | Random (from scratch) | ImageNet-pretrained |
+| Input size | 64×64 | Upsampled to 224×224 |
+| Augmentation | None (normalize only) | RandomResizedCrop, Mixup |
+| Loss | Cross-entropy | Label-smoothing cross-entropy (0.1) |
+| Optimizer / schedule | SGD (lr 1e-3, momentum 0.9), cosine, 100 epochs | AdamW (lr 3e-4), warmup + cosine, up to 200 epochs, early stopping |
 
----
+## Results (test set, weighted average)
 
-## Full Standard README (With Clear Data Instructions)
-# Skin Disease Classification with ResNet18 & ViT-Tiny
-### DermaMNIST 7-Class Skin Lesion Classification | CNN vs Vision Transformer
+| Model | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|
+| ResNet18 (scratch, 64px) | 72.57% | 68.34% | 72.57% | 69.94% |
+| ViT-Tiny (pretrained, 224px) | **85.79%** | **85.66%** | **85.79%** | **85.64%** |
 
----
+- ResNet18 collapses toward the majority class (class 5 recall 92.2%; classes 0 and 4 around 20%).
+- ViT-Tiny is much more balanced across classes; per-class AUC 0.93–1.00.
 
-## 🔍 Project Overview
-This project implements a **computer-aided diagnosis (CAD) system** for **7-category skin disease classification** on the **DermaMNIST-64** dataset.
-We build, train, and comprehensively compare two mainstream deep learning architectures:
-- **ResNet18 (CNN)** – as the CNN baseline model
-- **ViT-Tiny (Vision Transformer)** – as the Transformer-based model
+## What the comparison does and does not show
 
-The project includes full pipelines: data exploration → preprocessing & augmentation → model training → quantitative evaluation → interpretability visualization.
+The 13-point gap reflects **pretraining + higher resolution + stronger regularization** together, not CNN vs Transformer alone. A fair architecture comparison would train an ImageNet-pretrained ResNet18 with the same input size, augmentation, loss and schedule. That run is listed under next steps.
 
----
+## Run
 
-## 📂 Dataset Preparation
-This project uses **DermaMNIST-64** (64×64 RGB, 7-class skin disease dataset).
-
-### 1. For ResNet18 (Required local dataset file)
-The ResNet18 code reads data from a local `.npz` file.
-- Please download `dermamnist_64.npz` first
-- Place it **in the project root directory** (same level as the `.ipynb` files)
-- The code will automatically load the dataset from this local file
-
-### 2. For ViT-Tiny (No local file required)
-The ViT-Tiny code uses the official `medmnist` API.
-- **No need to download any dataset in advance**
-- When you run the code, the dataset will be **automatically downloaded** to the default path
-- Just run the notebook directly
-
----
-
-## 🧰 Environment Setup
 ```bash
-# Install required packages
-pip install torch torchvision timm medmnist numpy matplotlib seaborn scikit-learn pytorch-grad-cam
+pip install -r Requirements.txt
+# or: pip install torch torchvision timm medmnist numpy matplotlib seaborn scikit-learn grad-cam
 ```
 
----
+- `ResNet18.ipynb` — expects `dermamnist_64.npz` in the repository root (download from MedMNIST)
+- `Vit_tiny_patch16_224.ipynb` — downloads the dataset automatically through the `medmnist` API
 
-## 🚀 How to Run
-1. Clone this repository
-2. Prepare dataset (follow instructions above)
-3. Run notebook files:
-   - `ResNet18.ipynb` – CNN model training & evaluation & Grad-CAM
-   - `ViT_tiny_patch16_224.ipynb` – ViT model training & evaluation & Attention Map
+Trained weights are not included; the notebooks save the best checkpoint when run. PDF exports of both notebooks and the project report are included.
 
----
+## Next steps
 
-## 📁 Project Structure
-```
-├── ResNet18.ipynb              # CNN baseline implementation
-├── ViT_tiny_patch16_224.ipynb  # Vision Transformer implementation
-├── results/                    # ROC, confusion matrix, visualization images
-└── README.md                   # Project description
-```
-
----
-
-## 📈 Experimental Results
-### Test Set Performance (Weighted Average)
-| Model | Accuracy | Precision | Recall | F1-score |
-|-------|----------|-----------|--------|----------|
-| ResNet18 | 72.569% | 68.335% | 72.569% | 69.944% |
-| ViT-Tiny | **85.786%** | **85.660%** | **85.786%** | **85.641%** |
-
-### AUC Performance
-- ResNet18: 0.85 – 0.93
-- ViT-Tiny: 0.93 – 1.00 (Class 6 AUC = 1.00)
-
-### Confusion Matrix Key Observations
-- **ResNet18**: Strongly biased toward majority class (Class 5: 92.2%); Classes 0/4 only ~20%
-- **ViT-Tiny**: Balanced performance; Classes 3/5/6 > 87%; Classes 0/4 greatly improved
-
-### Interpretability
-- ResNet18: Grad-CAM (blurry localization, weak focus on lesions)
-- ViT-Tiny: Attention Map (precise focus on skin lesions, better clinical interpretability)
-
----
-
-## 🧠 Model Comparison
-1. **Performance**: ViT-Tiny outperforms ResNet18 by **+13.217%** accuracy
-2. **Data Efficiency**: ViT benefits more from strong augmentation & robust to imbalance
-3. **Computation**: ResNet18 is lighter; ViT requires higher GPU memory
-4. **Interpretability**: ViT attention maps are more reliable for medical images
-5. **Generalization**: ViT generalizes much better on minority classes
-
----
-
-## 💡 Key Conclusions
-1. Vision Transformer (ViT-Tiny) is **more suitable** for fine-grained skin disease classification than traditional CNN.
-2. Data augmentation & advanced training tricks (label smoothing, mixup) significantly improve ViT performance.
-3. Class imbalance severely affects CNN; ViT shows stronger robustness.
-4. Transformer’s self-attention provides better interpretability for clinical diagnosis.
-
----
-
-## 📦 Pre-trained Models
-The trained model weights (.pth files) are **not uploaded** due to GitHub file size limits.
-
-### How to get models:
-1. **Auto-generate (Recommended)**
-   Run the training notebook, the best model will be automatically saved in the corresponding folder.
-
----
-
-## 🔧 Future Improvements
-1. Add class-weighted loss / oversampling to handle imbalance
-2. Unify augmentation for fair CNN–ViT comparison
-3. Use larger models (EfficientNet, ViT-Base)
-4. Build ensemble model for higher stability
-5. Optimize inference speed for clinical deployment
+1. Pretrained ResNet18 at 224px with the same recipe as ViT-Tiny (fair baseline)
+2. Class-weighted loss or resampling for minority classes
+3. Report macro-F1 and balanced accuracy alongside weighted metrics
